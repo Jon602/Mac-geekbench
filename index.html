@@ -980,6 +980,8 @@ const MACS = [
   { category: 'iMac', model: 'iMac 24"', type: 'Desktop', chip: 'M3', gen: 'M3', year: 2023, sc: 3041, mc: 11674, metal: 47761, battery: null, cpu: 8, gpu: 10, price: 1499 },
   { category: 'iMac', model: 'iMac 24"', type: 'Desktop', chip: 'M4 8-core', gen: 'M4', year: 2024, sc: 3684, mc: 13625, metal: 48097, battery: null, cpu: 8, gpu: 8, price: 1299 },
   { category: 'iMac', model: 'iMac 24"', type: 'Desktop', chip: 'M4', gen: 'M4', year: 2024, sc: 3721, mc: 14673, metal: 54847, battery: null, cpu: 10, gpu: 10, price: 1499 },
+  { category: 'iMac', model: 'iMac 24"', type: 'Desktop', chip: 'M6 10-core', gen: 'M6', year: 2026, sc: 4529, mc: 18628, metal: 83150, battery: null, cpu: 10, gpu: 10, price: 1499, isNew: true },
+  { category: 'iMac', model: 'iMac 24"', type: 'Desktop', chip: 'M6 12-core', gen: 'M6', year: 2026, sc: 4556, mc: 20018, metal: 83622, battery: null, cpu: 12, gpu: 12, price: 1699, isNew: true },
 
   // iMac 27"
   { category: 'iMac', model: 'iMac 27"', type: 'Desktop', chip: 'Intel Core i5', gen: 'i5', year: 2017, sc: 1266, mc: 3611, metal: 18000, battery: null, cpu: 4, gpu: 0, price: 1749 },
@@ -1479,13 +1481,13 @@ function renderComparison() {
   metrics.forEach(met => {
     const vals = devices.map(d => d[met.key]);
 
-    if (met.key === 'battery' && vals.some(v => v === null)) {
+    if ((met.key === 'battery' || met.key === 'metal' || met.key === 'gpu') && vals.some(v => v === null)) {
       rowsEl.innerHTML += `
         <div class="metric-row" style="grid-template-columns: repeat(${cols}, 1fr)">
           ${devices.map((d, i) => `
             <div class="metric-cell">
               <div class="metric-label">${met.label}</div>
-              <div class="metric-score tied">${vals[i] === null ? '—' : vals[i] + 'h'}</div>
+              <div class="metric-score tied">${vals[i] === null ? '—' : (met.key === 'battery' ? vals[i] + 'h' : vals[i].toLocaleString())}</div>
             </div>
           `).join('')}
         </div>
@@ -1574,16 +1576,27 @@ function renderInsights(devices) {
   `;
 
   const metalVals = devices.map(d => d.metal);
-  const metalMax = Math.max(...metalVals), metalMin = Math.min(...metalVals);
-  const gpuSpeedup = (metalMax / metalMin).toFixed(2);
-  const fasterGpu = devices.find(d => d.metal === metalMax).model;
-  const gpuHtml = `
+  let gpuHtml;
+  if (metalVals.some(v => v === null || v === undefined)) {
+    gpuHtml = `
+    <div class="insight-card">
+      <div class="insight-card-title">Metal Graphics Compute</div>
+      <div class="insight-card-value">Not available</div>
+      <div class="insight-card-desc">No Metal GPU score has been recorded yet for one of the selected devices.</div>
+    </div>
+  `;
+  } else {
+    const metalMax = Math.max(...metalVals), metalMin = Math.min(...metalVals);
+    const gpuSpeedup = (metalMax / metalMin).toFixed(2);
+    const fasterGpu = devices.find(d => d.metal === metalMax).model;
+    gpuHtml = `
     <div class="insight-card">
       <div class="insight-card-title">Metal Graphics Compute</div>
       <div class="insight-card-value">~${gpuSpeedup}x GPU Power</div>
       <div class="insight-card-desc"><strong>${fasterGpu}</strong> offers higher performance for rendering and games.</div>
     </div>
   `;
+  }
 
   grid.innerHTML = valueHtml + renderHtml + gpuHtml;
 
